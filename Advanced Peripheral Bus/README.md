@@ -142,61 +142,62 @@ The simulations cover reset behaviour, read and write operations, memory access,
 
 The following figure shows the elaborated RTL design in Vivado, illustrating the interconnection between the APB Master and the memory-based APB Slave through the APB interface signals.
 
-![Elaborated Design](simulation_results/Elaborated%20Design.webp)
+<img width="1872" height="907" alt="Elaborated Design" src="https://github.com/user-attachments/assets/cb4dd707-69e6-42fa-979f-26c3ca74bde3" />
 
 ### 2. Reset Test
 
 Verifies the initialisation of the Master and Slave control signals following the assertion of the active-low reset signal. The Master transitions to the IDLE state, with the APB control signals deasserted.
 
-![Reset Test](simulation_results/APB_RESET.webp)
+<img width="1358" height="557" alt="APB_RESET" src="https://github.com/user-attachments/assets/960a10d8-bd2a-4fa2-b628-8a4024c80c25" />
 
-### 3. Single Write and Read Test
+### 3. Single Write and Single Read Test
 
 Demonstrates a basic write transaction followed by a read transaction. The waveform illustrates the progression through the SETUP and ACCESS phases, the generation of the APB control signals, and the successful retrieval of the previously written data.
 
-![Single Write and Read](simulation_results/APB_SW_SR.png)
+<img width="1547" height="567" alt="APB_SW_SR" src="https://github.com/user-attachments/assets/d6d1257d-16f6-4974-93f2-734330752e76" />
 
-### 4. Multiple Write and Read Test
+### 4. Multiple Write and Multiple Read Test
 
 Verifies data transfers involving multiple memory locations. The waveform demonstrates the Master addressing different locations, writing data into the Slave memory, and subsequently retrieving the stored values.
 
-![Multiple Write and Read](simulation_results/APB_MW_MR.png)
+<img width="1892" height="580" alt="APB_MW_MR" src="https://github.com/user-attachments/assets/f2169bdf-3626-4a2e-b9f8-433b0e87d9b0" />
 
 ### 5. Overwrite Test
 
 Verifies the behaviour of writing new data to a memory location that already contains previously stored data. A subsequent read operation confirms that the updated value is retrieved.
 
-![Overwrite Test](simulation_results/APB_OVW.png)
+<img width="1893" height="567" alt="APB_OVW" src="https://github.com/user-attachments/assets/ec6faff7-b4b8-4442-aafb-8ae4e115dd6b" />
 
 ### 6. Read from Unwritten Address
 
 Examines the behaviour of a read transaction targeting an uninitialized memory location. Since the memory location has not previously been written to, the simulation displays an unknown (`X`) value, as expected for an uninitialized Verilog memory element.
 
-![Read from Unwritten Address](simulation_results/APB_RD_XX.png)
+<img width="1892" height="550" alt="APB_RD_XX" src="https://github.com/user-attachments/assets/b110c22a-fdd5-4b1b-b645-9ddc4941db7a" />
 
 ### 7. Back-to-Back Transfer Test
 
 Demonstrates the execution of consecutive APB transactions without resetting the design between operations. The waveform illustrates successive transitions between IDLE, SETUP, and ACCESS while preserving the correct transaction information.
 
-![Back-to-Back Transfers](simulation_results/APB_BTB.png)
+<img width="1452" height="587" alt="APB_BTB" src="https://github.com/user-attachments/assets/3d8aae77-c394-46c0-8dc6-d0f8d57ff28c" />
 
 ### 8. Alternate Read/Write Test
 
 Verifies the handling of alternating write and read transactions. The waveform demonstrates changes in the operation type, address, and data signals across successive transactions.
 
-![Alternate Read/Write](simulation_results/APB_ALT_WR.png)
+<img width="1915" height="562" alt="APB_ALT_WR" src="https://github.com/user-attachments/assets/2d9900fa-b1dd-4179-b715-5cd0fd4a8668" />
 
 ### 9. Wait-State Test
 
 Verifies the Master's response to a delayed Slave readiness indication. The `PREADY` signal is held LOW for multiple clock cycles using testbench control, simulating wait states. The Master is expected to remain in the ACCESS state, keeping the relevant APB control and transaction signals asserted until `PREADY` becomes HIGH.
-
 *Note: The wait-state response is simulated through testbench control using Verilog `force` and `release` constructs. The original Slave RTL is not modified.*
+
+<img width="1585" height="577" alt="APB_WAIT" src="https://github.com/user-attachments/assets/0e25c9fc-78d4-4602-8c44-5605ae0b99f5" />
 
 ### 10. Reset During an Active Transaction
 
 Verifies the asynchronous reset behaviour when a transaction is interrupted during the ACCESS phase. The waveform demonstrates that asserting the active-low reset immediately returns the Master to IDLE and clears the APB control signals.
 
-![Reset During Active Transaction](simulation_results/APB_RESET_TXN.png)
+<img width="1887" height="578" alt="APB_RESET_TXN" src="https://github.com/user-attachments/assets/6079b8bf-5de2-4950-8d9d-3dd62ce92026" />
 
 ## Scope and Future Development
 
@@ -211,4 +212,4 @@ Further development can include:
 - Expanding the design to support more complex peripheral configurations.
 
 Overall, the project provides practical experience in Verilog RTL development, FSM-based design, memory interfacing, bus transaction management, and functional verification using simulation.
-
+This project is free to be used as a reference. Good Ideas should have No Borders.
