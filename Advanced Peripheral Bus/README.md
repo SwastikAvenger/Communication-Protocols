@@ -1,4 +1,5 @@
 # APB Protocol
+This README file first provides a brief explanation about the APB Protocol and then explains the project structure. Please go through the project structure before implementing the project. Thank You.
 
 ## Introduction to APB Protocol
 The Advanced Peripheral Bus (APB) is a data transfer protocol from the Advanced Microcontroller Bus Architecture (AMBA) family. This protocol is primarily favoured
@@ -64,11 +65,150 @@ The following figure shows the FSM diagram of the APB Protocol.
 <img width="552" height="505" alt="image" src="https://github.com/user-attachments/assets/5bc358e9-3277-4561-80c2-986433dcacab" />
 
 ## Project Overview
-Now coming to the project, the project directory has two files - the design file (master.v) and the testbench file (tb_master.v). The master.v file is the source code, which is designed to be the APB Master. It has all the properties discussed above, follows the FSM shown, and generates the proper control signals. The APB Slave is simulated using the testbench file. The files are self-explanatory, once the reader goes through the documentation provided. It is to be noted that this design is intended for Write Operation only, without the Slave Error signal. The Elaborated Design and the Waveform Simulation are shown below, respectively. 
 
-<img width="1288" height="736" alt="Screenshot 2026-09-08 185032" src="https://github.com/user-attachments/assets/e12363c0-20e6-4871-89a9-d826cf529c0c" />
+This project presents the RTL design and functional verification of a simple AMBA APB (Advanced Peripheral Bus) Master–Slave system using Verilog HDL. The primary objective is to develop an APB Master capable of initiating read and write transactions, communicating with a memory-mapped Slave, and managing the transaction flow through a Finite State Machine (FSM).
 
-<img width="1442" height="491" alt="Screenshot 2026-09-08 184830" src="https://github.com/user-attachments/assets/8fd3323b-046f-47da-8de8-05ad66a895fa" />
+Rather than implementing the APB protocol as a complete commercial-grade IP, this project focuses on understanding and implementing the interaction between an independently designed Master and Slave, including the generation and handling of APB control and data signals. The design is intended to demonstrate the practical application of RTL design concepts, sequential and combinational logic, FSM-based control, memory interfacing, and simulation-based functional verification.
 
-One can use this project as a reference and design their own project. Future work for this project can include (but is not limited to) the addition of the Slave Error, Protection signals and other matching specifications. Good Ideas should have no borders.
+### Design Architecture
+The project consists of three primary RTL modules: an APB Master, an APB Slave, and a top-level module that integrates both components.
+
+### 1. APB Master (master.v)
+
+The Master is responsible for initiating and controlling the bus transactions. It accepts transaction requests through its upstream interface, including the address, write data, operation type, and transfer control signal.
+
+The Master uses a three-state Finite State Machine consisting of:
+
+- **IDLE:** The Master waits for a new transaction request.
+- **SETUP:** The Master selects the Slave and presents the transaction information, including the address, write data, and operation type.
+- **ACCESS:** The Master asserts the enable signal and waits for the Slave to indicate transaction completion through the `PREADY` signal.
+
+The FSM manages the transitions between these states and ensures that the APB control signals are generated in accordance with the transaction sequence. The Master also captures read data from the Slave and makes it available through its upstream read-data interface.
+
+An important aspect of the implementation is its handling of the Slave's readiness response. The Master remains in the ACCESS state until `PREADY` is asserted, allowing the transaction to accommodate wait cycles.
+
+### 2. APB Slave (slave.v)
+
+The Slave is implemented as a simple memory-mapped peripheral containing 256 locations, with each location storing 32 bits of data.
+
+It responds to transactions initiated by the Master using the APB interface signals. Based on the operation type:
+
+- **Write operation:** The Slave stores the incoming PWDATA at the memory location specified by PADDR.
+- **Read operation:** The Slave places the contents of the addressed memory location onto PRDATA.
+
+The Slave generates the PREADY response to indicate the completion of a transaction. The implementation also includes reset handling for its control and read-data output registers.The current Slave implementation does not include the APB error-response signal PSLVERR. It is intentionally kept simple to concentrate on the fundamental Master–Slave transaction mechanism.
+
+### 3. Top-Level Module (`topmod.v`)
+
+The top-level module integrates the APB Master and Slave into a single design. It establishes the connections between their respective interfaces, allowing the Master to communicate directly with the memory-based Slave. It also exposes the relevant upstream transaction signals and APB interface signals, making the design suitable for simulation, debugging, and waveform analysis.
+
+## Project Directory Structure
+
+The project is organized into four Verilog source files:
+
+| File | Description |
+|---|---|
+| master.v | RTL implementation of the APB Master and its FSM-based transaction control. |
+| slave.v | RTL implementation of the memory-mapped APB Slave. |
+| topmod.v | Top-level module connecting the Master and Slave. |
+| tb_topmod.v | Testbench used for functional verification of the integrated design. |
+The individual modules are kept separate to maintain a modular design structure and make the implementation easier to understand, modify, and verify.
+
+## Functional Verification (tb_topmod.v)
+
+The integrated Master–Slave design is verified using a dedicated Verilog testbench. The testbench generates the clock and reset signals, applies transaction requests, monitors the APB interface, and checks the expected results.
+
+A collection of directed testcases has been developed to verify the fundamental functionality and transaction-handling capabilities of the design:
+
+1. **Reset Test:** Verifies the initialization of the Master and Slave control signals and confirms that the Master enters the IDLE state.
+2. **Single Write and Read:** Verifies individual write and read transactions and checks the correctness of the transferred data.
+3. **Multiple Write and Read:** Verifies transactions involving multiple memory addresses and checks the integrity of the stored and retrieved data.
+4. **Overwrite Test:** Writes new data to an address that already contains a value and verifies that the previous contents are replaced.
+5. **Read from Unwritten Address:** Checks the behaviour of a read operation when the addressed memory location has not previously been initialized.
+6. **Back-to-Back Transfers:** Verifies the handling of consecutive transactions without resetting the design between operations.
+7. **Alternate Read/Write:** Tests successive write and read operations to different memory locations.
+8. **Wait-State Handling:** Verifies that the Master remains in the ACCESS state while PREADY is LOW and completes the transaction only after PREADY becomes HIGH. The delayed readiness response is simulated using testbench control without modifying the original Slave RTL.
+9. **Reset During an Active Transaction:** Asserts reset while the Master is in the ACCESS state and verifies that the Master asynchronously returns to IDLE and clears the APB control signals.
+The testbench also monitors the internal FSM state and relevant APB signals, providing visibility into the transaction sequence during simulation.
+All the above directed testcases have been executed successfully using the AMD Vivado simulation environment.
+
+## Simulation Results and Verification
+
+The APB Master–Slave design was simulated and verified using the AMD Vivado Simulator. The following waveforms illustrate the behaviour of the integrated design under different transaction scenarios.
+
+The simulations cover reset behaviour, read and write operations, memory access, consecutive transactions, and the handling of interrupted transactions.
+
+### 1. Elaborated Design
+
+The following figure shows the elaborated RTL design in Vivado, illustrating the interconnection between the APB Master and the memory-based APB Slave through the APB interface signals.
+
+![Elaborated Design](simulation_results/Elaborated%20Design.webp)
+
+### 2. Reset Test
+
+Verifies the initialisation of the Master and Slave control signals following the assertion of the active-low reset signal. The Master transitions to the IDLE state, with the APB control signals deasserted.
+
+![Reset Test](simulation_results/APB_RESET.webp)
+
+### 3. Single Write and Read Test
+
+Demonstrates a basic write transaction followed by a read transaction. The waveform illustrates the progression through the SETUP and ACCESS phases, the generation of the APB control signals, and the successful retrieval of the previously written data.
+
+![Single Write and Read](simulation_results/APB_SW_SR.png)
+
+### 4. Multiple Write and Read Test
+
+Verifies data transfers involving multiple memory locations. The waveform demonstrates the Master addressing different locations, writing data into the Slave memory, and subsequently retrieving the stored values.
+
+![Multiple Write and Read](simulation_results/APB_MW_MR.png)
+
+### 5. Overwrite Test
+
+Verifies the behaviour of writing new data to a memory location that already contains previously stored data. A subsequent read operation confirms that the updated value is retrieved.
+
+![Overwrite Test](simulation_results/APB_OVW.png)
+
+### 6. Read from Unwritten Address
+
+Examines the behaviour of a read transaction targeting an uninitialized memory location. Since the memory location has not previously been written to, the simulation displays an unknown (`X`) value, as expected for an uninitialized Verilog memory element.
+
+![Read from Unwritten Address](simulation_results/APB_RD_XX.png)
+
+### 7. Back-to-Back Transfer Test
+
+Demonstrates the execution of consecutive APB transactions without resetting the design between operations. The waveform illustrates successive transitions between IDLE, SETUP, and ACCESS while preserving the correct transaction information.
+
+![Back-to-Back Transfers](simulation_results/APB_BTB.png)
+
+### 8. Alternate Read/Write Test
+
+Verifies the handling of alternating write and read transactions. The waveform demonstrates changes in the operation type, address, and data signals across successive transactions.
+
+![Alternate Read/Write](simulation_results/APB_ALT_WR.png)
+
+### 9. Wait-State Test
+
+Verifies the Master's response to a delayed Slave readiness indication. The `PREADY` signal is held LOW for multiple clock cycles using testbench control, simulating wait states. The Master is expected to remain in the ACCESS state, keeping the relevant APB control and transaction signals asserted until `PREADY` becomes HIGH.
+
+*Note: The wait-state response is simulated through testbench control using Verilog `force` and `release` constructs. The original Slave RTL is not modified.*
+
+### 10. Reset During an Active Transaction
+
+Verifies the asynchronous reset behaviour when a transaction is interrupted during the ACCESS phase. The waveform demonstrates that asserting the active-low reset immediately returns the Master to IDLE and clears the APB control signals.
+
+![Reset During Active Transaction](simulation_results/APB_RESET_TXN.png)
+
+## Scope and Future Development
+
+This project establishes a basic APB Master–Slave implementation and its directed functional verification environment. The current implementation focuses on fundamental read/write transactions and does not include features such as Slave error reporting through `PSLVERR` or a configurable wait-state mechanism within the Slave RTL.
+
+Further development can include:
+
+- Extending the Slave to support configurable wait states.
+- Adding APB error-response handling.
+- Developing a SystemVerilog-based verification environment using Transaction, Generator, Driver, Monitor, Scoreboard, and Environment components.
+- Introducing constrained-random stimulus and additional functional coverage.
+- Expanding the design to support more complex peripheral configurations.
+
+Overall, the project provides practical experience in Verilog RTL development, FSM-based design, memory interfacing, bus transaction management, and functional verification using simulation.
 
